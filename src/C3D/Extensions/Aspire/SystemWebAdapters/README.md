@@ -44,7 +44,7 @@ var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOpt
 });
 
 var framework = builder
-    .AddIISExpressProject<Projects.SWAFramework>("framework")
+    .AddIISExpressProject("framework", "../SWAFramework")
     .WithTemporaryConfig()
     .WithDefaultIISExpressEndpoints());
 

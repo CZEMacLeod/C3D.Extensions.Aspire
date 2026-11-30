@@ -7,7 +7,7 @@ var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOpt
 var sql = builder.AddSqlServer("sql");
 var sqldb = sql.AddDatabase("sqldb");
 
-builder.AddIISExpressProject<Projects.EF6WebApp>()
+builder.AddIISExpressProject("EF6WebApp", "../EF6")
     .WithReference(sqldb, "BloggingContext")
     .WaitFor(sql)
     ;

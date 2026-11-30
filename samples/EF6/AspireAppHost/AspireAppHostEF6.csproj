@@ -18,11 +18,4 @@
   </ItemGroup>
   <Import Project="..\..\..\src\C3D\Extensions\Aspire\IISExpress\build\C3D.Extensions.Aspire.IISExpress.props" />
   
-  <ItemGroup>
-    <ProjectReference Include="..\EF6\EF6WebApp.csproj" IsAspireProjectResource="true" ReferenceOutputAssembly="false">
-      <SetTargetFramework>TargetFramework=net48</SetTargetFramework>
-      <NoWarn>ASPIRE004</NoWarn>
-    </ProjectReference>  
-  </ItemGroup>
-
 </Project>

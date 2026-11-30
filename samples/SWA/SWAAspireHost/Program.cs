@@ -14,7 +14,7 @@ const string healthCheckEndpointName = "healthcheck-http";
 
 var localFramework = "net" + System.Environment.Version.ToString(2);
 
-var framework = builder.AddIISExpressProject<Projects.SWAFramework>("framework")
+var framework = builder.AddIISExpressProject("framework", "../SWAFramework")
     //.WithConfigLocation("test.config")  // use a custom config file - will be created if it doesn't exist
 
 

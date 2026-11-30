@@ -20,11 +20,5 @@
     <ProjectReference Include="..\..\..\src\C3D\Extensions\Aspire\SystemWebAdapters\C3D.Extensions.Aspire.SystemWebAdapters.csproj" IsAspireProjectResource="false" />
   </ItemGroup>
   <Import Project="..\..\..\src\C3D\Extensions\Aspire\IISExpress\build\C3D.Extensions.Aspire.IISExpress.props" />
-
-  <ItemGroup>
-    <ProjectReference Include="..\SWAFramework\SWAFramework.csproj" IsAspireProjectResource="true" ReferenceOutputAssembly="false">
-      <SetTargetFramework>TargetFramework=net48</SetTargetFramework>
-      <NoWarn>ASPIRE004</NoWarn>
-    </ProjectReference>
-  </ItemGroup>
+  
 </Project>

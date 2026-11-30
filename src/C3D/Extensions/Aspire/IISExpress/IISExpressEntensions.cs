@@ -1,4 +1,8 @@
-﻿using Aspire.Hosting.ApplicationModel;
+﻿using System.CodeDom.Compiler;
+using System.Collections;
+using System.Net.NetworkInformation;
+using System.Text.Json;
+using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Eventing;
 using C3D.Extensions.Aspire.IISExpress;
 using C3D.Extensions.Aspire.IISExpress.Annotations;
@@ -8,9 +12,6 @@ using C3D.Extensions.Networking;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
-using System.Collections;
-using System.Net.NetworkInformation;
-using System.Text.Json;
 
 #pragma warning disable IDE0130 // Namespace does not match folder structure
 namespace Aspire.Hosting;
@@ -87,7 +88,7 @@ public static class IISExpressEntensions
             CancellationToken = cancellationToken,
             ResourceName = resource.Name,
             Services = serviceProvider,
-            Logger = serviceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(ExecuteFixHttpsCommand)),
+            Logger = serviceProvider.GetRequiredService<ResourceLoggerService>().GetLogger(resource),
             Arguments = new([]),
         };
         await ExecuteFixHttpsCommand(context, bitness, httpsEndpoints);
@@ -96,7 +97,6 @@ public static class IISExpressEntensions
     private static async Task<ExecuteCommandResult> ExecuteFixHttpsCommand(ExecuteCommandContext execute, IISExpressBitness? bitness, List<EndpointAnnotation> httpsEndpoints)
     {
         var cmd = execute.Services.GetRequiredService<CommandExecutor>();
-        var logger = execute.Services.GetRequiredService<ResourceLoggerService>().GetLogger(execute.ResourceName);
         var portAllocator = execute.Services.GetRequiredService<C3D.Extensions.Networking.PortAllocator>();
 
         var command = System.IO.Path.Combine(bitness.GetIISExpressPath().dirPath, "iisExpressAdminCmd.exe");
@@ -104,7 +104,7 @@ public static class IISExpressEntensions
         {
             var ep = httpsEndpoints[0];
             var port = ep.EnsureValidIISEndpointPort(portAllocator);
-            var exitCode = await cmd.ExecuteAdminCommandAsync(command, logger, "setupSslUrl",
+            var exitCode = await cmd.ExecuteAdminCommandAsync(command, execute.Logger, "setupSslUrl",
                 $"-url:{ep.UriScheme}://localhost:{port}",
                 "-UseSelfSigned"
                 );
@@ -126,14 +126,14 @@ public static class IISExpressEntensions
                     {
                         var port = ep.EnsureValidIISEndpointPort(portAllocator);
                         var queuedCommand = $"\"{command}\" setupSslUrl -url:{ep.UriScheme}://localhost:{port} -UseSelfSigned";
-                        if (logger.IsEnabled(LogLevel.Information))
+                        if (execute.Logger.IsEnabled(LogLevel.Information))
                         {
-                            logger.LogInformation("Queueing command: {Command}", queuedCommand);
+                            execute.Logger.LogInformation("Queueing command: {Command}", queuedCommand);
                         }
                         await bat.WriteLineAsync(queuedCommand);
                     }
                 }
-                var exitCode = await cmd.ExecuteAdminCommandAsync(batName, logger);
+                var exitCode = await cmd.ExecuteAdminCommandAsync(batName, execute.Logger);
                 if (exitCode != 0)
                 {
                     return new ExecuteCommandResult() { Success = false, Message = $"ExitCode: {exitCode}" };
@@ -545,6 +545,72 @@ public static class IISExpressEntensions
                         c.Args.Add(arg);
                     }
                 })
+            .WithOtlpExporter(OtlpProtocol.HttpProtobuf)
+            .ExcludeFromManifest()
+            .WithDebugger();
+    }
+
+    public static IResourceBuilder<IISExpressProjectResource> AddIISExpressProject(this IDistributedApplicationBuilder builder,
+        [ResourceName] string resourceName,
+        string projectPath,
+        IISExpressBitness? bitness = null,
+        Action<IISExpressProjectBuildOptions>? configureBuild = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(resourceName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(projectPath);
+
+        var fullProjectPath = Path.GetFullPath(projectPath, builder.AppHostDirectory);
+        if (Directory.Exists(fullProjectPath))
+        {
+            var projectFiles = Directory.GetFiles(fullProjectPath, "*.csproj", SearchOption.TopDirectoryOnly);
+            if (projectFiles.Length == 0)
+            {
+                throw new FileNotFoundException($"No project file was found in directory: {fullProjectPath}", fullProjectPath);
+            }
+
+            if (projectFiles.Length > 1)
+            {
+                throw new InvalidOperationException(
+                    $"More than one project file was found in directory '{fullProjectPath}'. Specify the project file path.");
+            }
+
+            fullProjectPath = projectFiles[0];
+        }
+        else if (!File.Exists(fullProjectPath))
+        {
+            throw new FileNotFoundException($"IIS Express project file was not found: {fullProjectPath}", fullProjectPath);
+        }
+
+        IISExpressProjectBuildOptions buildOptions = new()
+        {
+            Configuration = builder.Configuration["AppHost:BuildConfiguration"] ?? "Debug"
+        };
+        configureBuild?.Invoke(buildOptions);
+        ArgumentException.ThrowIfNullOrWhiteSpace(buildOptions.Command);
+        ArgumentException.ThrowIfNullOrWhiteSpace(buildOptions.Configuration);
+
+        var (iisExpressBitness, iisExpressExePath) = bitness.GetIISExpressExe();
+        IISExpressProjectResource resource = new(
+            resourceName,
+            iisExpressExePath,
+            fullProjectPath,
+            iisExpressBitness,
+            buildOptions.Command,
+            buildOptions.GetArguments(fullProjectPath));
+
+        builder.Eventing.Subscribe<BeforeResourceStartedEvent>(resource, async (@event, cancellationToken) =>
+            await IISExpressProjectBuilder.BuildAsync(resource, @event.Services, cancellationToken));
+
+        return builder.AddIISExpressConfiguration()
+            .AddResource(resource)
+            .WithAnnotation(new SiteArgumentAnnotation(resourceName))
+            .WithArgs(c =>
+            {
+                foreach (var arg in resource.Annotations.OfType<IISExpressArgumentAnnotation>())
+                {
+                    c.Args.Add(arg);
+                }
+            })
             .WithOtlpExporter(OtlpProtocol.HttpProtobuf)
             .ExcludeFromManifest()
             .WithDebugger();
