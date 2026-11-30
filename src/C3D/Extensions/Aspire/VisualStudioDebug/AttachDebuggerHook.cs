@@ -46,8 +46,7 @@ internal class AttachDebuggerHook : BackgroundService
         {
             if (notification.Resource is ExecutableResource resource &&
                 resource.HasAnnotationOfType<DebugAttachAnnotation>(a =>
-                    a.DebugMode == DebugMode.VisualStudio &&
-                    a.DebuggerProcessId is null))
+                    a.DebugMode is DebugMode.VisualStudio))
             {
                 try
                 {
@@ -56,9 +55,21 @@ internal class AttachDebuggerHook : BackgroundService
                     {
                         await DebugDetachAsync(notification, resource, stoppingToken);
                     }
-                    else
+                    else if (notification.Snapshot.Properties
+                            .SingleOrDefault(prop => prop.Name == "executable.pid")?.Value
+                        is int processId && processId > 0)
                     {
-                        await DebugAttachAsync(notification, resource, stoppingToken);
+                        var annotation = resource.Annotations.OfType<DebugAttachAnnotation>().Last();
+                        if (annotation.TargetProcessId.HasValue &&
+                            annotation.TargetProcessId != processId)
+                        {
+                            await DebugDetachAsync(notification, resource, stoppingToken);
+                        }
+
+                        if (annotation.DebuggerProcessId is null)
+                        {
+                            await DebugAttachAsync(notification, resource, stoppingToken);
+                        }
                     }
                 }
                 catch (Exception e)
@@ -86,6 +97,7 @@ internal class AttachDebuggerHook : BackgroundService
             logger.LogDebug("Resetting debug state for {name} as state is {state}", resource.Name, context.State?.Text);
             // reset the debugger process id when the process exits so we re-attach on next start
             annotation.DebuggerProcessId = null;
+            annotation.TargetProcessId = null;
 
             await distributedApplicationEventing.PublishAsync(new Events.AfterDebugDetachEvent(context), stoppingToken);
         }
@@ -152,6 +164,7 @@ internal class AttachDebuggerHook : BackgroundService
                 logger.LogWarning("Debugger {vs}:{vsId} already attached to {target}:{targetId}", vs1.ProcessName, vs1.Id, target.ProcessName, target.Id);
 
                 context.Annotation.DebuggerProcessId = vs1.Id;
+                context.Annotation.TargetProcessId = context.ProcessId;
                 return;
             }
         }
@@ -195,6 +208,7 @@ internal class AttachDebuggerHook : BackgroundService
 
         logger.LogInformation("Debugger {vs}:{vsId} attached to target", vs.ProcessName, vs.Id);
         context.Annotation.DebuggerProcessId = vs.Id;
+        context.Annotation.TargetProcessId = context.ProcessId;
 
         await distributedApplicationEventing.PublishAsync(new Events.AfterDebugAttachEvent(context), cancellationToken);
     }
