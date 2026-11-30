@@ -73,7 +73,7 @@ var framework = builder.AddIISExpressProject<Projects.SWAFramework>("framework")
                    )
     ;
 
-var core = builder.AddProject<Projects.SWACore>("core")
+var core = builder.AddDotnetProject("core", "../SWACore")
     .WithArgs("--framework", localFramework)
     //.WithSystemWebAdapters(framework)   // Use this __or__ the AddSystemWebAdapters method below
     .WithHttpHealthCheck("/alive")

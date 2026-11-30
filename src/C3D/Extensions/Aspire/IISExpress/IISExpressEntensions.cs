@@ -86,16 +86,18 @@ public static class IISExpressEntensions
         {
             CancellationToken = cancellationToken,
             ResourceName = resource.Name,
-            ServiceProvider = serviceProvider,
+            Services = serviceProvider,
+            Logger = serviceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(ExecuteFixHttpsCommand)),
+            Arguments = new([]),
         };
         await ExecuteFixHttpsCommand(context, bitness, httpsEndpoints);
     }
 
     private static async Task<ExecuteCommandResult> ExecuteFixHttpsCommand(ExecuteCommandContext execute, IISExpressBitness? bitness, List<EndpointAnnotation> httpsEndpoints)
     {
-        var cmd = execute.ServiceProvider.GetRequiredService<CommandExecutor>();
-        var logger = execute.ServiceProvider.GetRequiredService<ResourceLoggerService>().GetLogger(execute.ResourceName);
-        var portAllocator = execute.ServiceProvider.GetRequiredService<C3D.Extensions.Networking.PortAllocator>();
+        var cmd = execute.Services.GetRequiredService<CommandExecutor>();
+        var logger = execute.Services.GetRequiredService<ResourceLoggerService>().GetLogger(execute.ResourceName);
+        var portAllocator = execute.Services.GetRequiredService<C3D.Extensions.Networking.PortAllocator>();
 
         var command = System.IO.Path.Combine(bitness.GetIISExpressPath().dirPath, "iisExpressAdminCmd.exe");
         if (httpsEndpoints.Count == 1)
@@ -108,7 +110,7 @@ public static class IISExpressEntensions
                 );
             if (exitCode != 0)
             {
-                return new ExecuteCommandResult() { Success = false, ErrorMessage = $"ExitCode: {exitCode}" };
+                return new ExecuteCommandResult() { Success = false, Message = $"ExitCode: {exitCode}" };
             }
         }
         else
@@ -134,12 +136,12 @@ public static class IISExpressEntensions
                 var exitCode = await cmd.ExecuteAdminCommandAsync(batName, logger);
                 if (exitCode != 0)
                 {
-                    return new ExecuteCommandResult() { Success = false, ErrorMessage = $"ExitCode: {exitCode}" };
+                    return new ExecuteCommandResult() { Success = false, Message = $"ExitCode: {exitCode}" };
                 }
             }
             catch (Exception ex)
             {
-                return new ExecuteCommandResult() { Success = false, ErrorMessage = ex.Message };
+                return new ExecuteCommandResult() { Success = false, Message = ex.Message };
             }
             finally
             {

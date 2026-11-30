@@ -1,18 +1,17 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <Sdk Name="Aspire.AppHost.Sdk" Version="13.1.3" />
-
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFrameworks>net8.0-windows;net9.0-windows;net10.0-windows</TargetFrameworks>
+    <TargetFrameworks>net10.0-windows;net11.0-windows</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <IsAspireHost>true</IsAspireHost>
+    <AspireUseCliBundle>true</AspireUseCliBundle>
     <UserSecretsId>07851545-ea01-4788-a6c8-ebc3b133c671</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.AppHost" Version="13.1.3" />
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.0" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,12 +22,7 @@
   <Import Project="..\..\..\src\C3D\Extensions\Aspire\IISExpress\build\C3D.Extensions.Aspire.IISExpress.props" />
 
   <ItemGroup>
-    <ProjectReference Include="..\SWACore\SWACore.csproj">
-      <SetTargetFramework Condition="'$(TargetFramework)'=='net8.0-windows'">TargetFramework=net8.0</SetTargetFramework>
-      <SetTargetFramework Condition="'$(TargetFramework)'=='net9.0-windows'">TargetFramework=net9.0</SetTargetFramework>
-      <SetTargetFramework Condition="'$(TargetFramework)'=='net10.0-windows'">TargetFramework=net10.0</SetTargetFramework>
-    </ProjectReference>
-    <ProjectReference Include="..\SWAFramework\SWAFramework.csproj">
+    <ProjectReference Include="..\SWAFramework\SWAFramework.csproj" IsAspireProjectResource="true" ReferenceOutputAssembly="false">
       <SetTargetFramework>TargetFramework=net48</SetTargetFramework>
       <NoWarn>ASPIRE004</NoWarn>
     </ProjectReference>

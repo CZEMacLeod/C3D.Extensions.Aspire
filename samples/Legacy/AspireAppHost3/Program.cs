@@ -5,7 +5,7 @@ var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOpt
     AllowUnsecuredTransport = true
 });
 
-var legacy = builder.AddProject<Projects.LegacyWebApplication>("legacy")
+var legacy = builder.AddDotnetProject("legacy", "../LegacyWebApplication")
     // ports are not automatically picked up - need to manually configure
     .WithHttpsEndpoint(44372, isProxied: false)
     .WithHttpEndpoint(57816, isProxied: false)

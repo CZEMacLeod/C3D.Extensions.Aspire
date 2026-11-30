@@ -18,7 +18,7 @@ internal partial class Program
         // Example of waiting for a console app to output a specific message
         // This could be an Executable of some sort - such as Node, Python, etc.
         // We wait for some pre-requisite to be ready, then we wait for the console app to output a specific message
-        var console = builder.AddProject<Projects.WaitForConsole_ConsoleApp>("consoleapp")
+        var console = builder.AddDotnetProject("consoleapp", "../ConsoleApp")
             .WithArgs("-f", localFramework)
             .WhenNotUnderTest(r=>r.WithReference(sqldb!, "sqldb")
                                   .WaitFor(sqldb!)
@@ -50,7 +50,7 @@ internal partial class Program
 
         // webapp won't start until console has output the message "Ready Now..."
         // Note that 'console' does not have to exit, it just has to output the message
-        builder.AddProject<Projects.WaitForConsole_WebApp>("webapp")
+        builder.AddDotnetProject("webapp", "../WebApplication")
             .WithArgs("-f", localFramework)
             .WhenNotUnderTest(r => r.WithReference(sqldb!, "sqldb")
                                     .WaitFor(sqldb!)
@@ -63,4 +63,3 @@ internal partial class Program
     [GeneratedRegex("^(?<magic>.*\\d)(?:( is the magic number!))$")]
     public static partial Regex GetMagic();
 }
-
