@@ -7,8 +7,10 @@ A future option would be to send the initial request to spin up the site once th
 
 ## Add a project without an AppHost project reference
 
-Use the path-based overload to let Aspire build the project before IIS Express starts. The
-dashboard's Restart command builds the project again before restarting IIS Express.
+Use the path-based overload to add a startup build executable to Aspire's resource graph. It is
+hidden, and Aspire waits for successful completion before IIS Express starts. Dashboard Rebuild uses
+a separate, always-hidden executable resource and restarts IIS Express only if it was running.
+Restart only restarts IIS Express; it does not build.
 The path is relative to the AppHost directory.
 
 ```csharp
@@ -18,8 +20,8 @@ builder.AddIISExpressProject("MyWebApp", "../MyWebApp");
 The path can be a project directory or a `.csproj` file. A directory must contain exactly one
 top-level `.csproj`; specify the project file directly if there are multiple.
 
-By default, the extension runs `MSBuild.exe` using Aspire's AppHost build configuration (or Debug
-if it is unavailable). It locates MSBuild on `PATH` or through Visual Studio's `vswhere.exe`.
+By default, the build resource runs `MSBuild.exe` using Aspire's AppHost build configuration (or
+Debug if it is unavailable). It locates MSBuild on `PATH` or through Visual Studio's `vswhere.exe`.
 Supply a custom command and argument list for specialized build workflows.
 Arguments support `{projectPath}` and `{configuration}` placeholders:
 

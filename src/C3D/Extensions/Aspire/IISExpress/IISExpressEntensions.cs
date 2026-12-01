@@ -598,11 +598,62 @@ public static class IISExpressEntensions
             buildOptions.Command,
             buildOptions.GetArguments(fullProjectPath));
 
-        builder.Eventing.Subscribe<BeforeResourceStartedEvent>(resource, async (@event, cancellationToken) =>
-            await IISExpressProjectBuilder.BuildAsync(resource, @event.Services, cancellationToken));
+        var buildResource = builder
+            .AddExecutable($"{resourceName}-build", resource.BuildCommand, resource.WorkingDirectory)
+            .WithParentRelationship(resource)
+            .WithArgs(context =>
+            {
+                foreach (var argument in resource.BuildArguments)
+                {
+                    context.Args.Add(argument);
+                }
+            })
+            .WithIconName("CodeCsRectangle")
+            .ExcludeFromManifest()
+            .WithHiddenOnCompletion(0);
 
-        return builder.AddIISExpressConfiguration()
+        var rebuilderResource = builder
+            .AddExecutable($"{resourceName}-rebuilder", resource.BuildCommand, resource.WorkingDirectory)
+            .WithParentRelationship(resource)
+            .WithArgs(context =>
+            {
+                foreach (var argument in resource.BuildArguments)
+                {
+                    context.Args.Add(argument);
+                }
+            })
+            .WithExplicitStart()
+            .ExcludeFromManifest()
+            .WithHidden()
+            .WithInitialState(new CustomResourceSnapshot
+            {
+                ResourceType = "Executable",
+                State = KnownResourceStates.NotStarted,
+                Properties = []
+            });
+
+        foreach (var buildResourceBuilder in new[] { buildResource, rebuilderResource })
+        {
+            builder.Eventing.Subscribe<BeforeResourceStartedEvent>(
+                buildResourceBuilder.Resource,
+                async (_, cancellationToken) =>
+                    buildResourceBuilder.WithCommand(
+                        await IISExpressProjectBuilder.ResolveBuildCommandAsync(
+                            resource.BuildCommand,
+                            cancellationToken)));
+        }
+
+        builder.Eventing.Subscribe<BeforeResourceStartedEvent>(
+            resource,
+            (@event, cancellationToken) =>
+                IISExpressProjectBuilder.WaitForBuildCompletionAsync(
+                    buildResource.Resource,
+                    @event.Services,
+                    cancellationToken));
+
+        var resourceBuilder = builder.AddIISExpressConfiguration()
             .AddResource(resource)
+            .WaitForCompletion(buildResource)
             .WithAnnotation(new SiteArgumentAnnotation(resourceName))
             .WithArgs(c =>
             {
@@ -614,6 +665,16 @@ public static class IISExpressEntensions
             .WithOtlpExporter(OtlpProtocol.HttpProtobuf)
             .ExcludeFromManifest()
             .WithDebugger();
+
+        // Register before endpoint configuration adds Fix HTTPS, after Aspire adds lifecycle commands.
+        builder.Eventing.Subscribe<ResourceEndpointsAllocatedEvent>(resource, async (@event, _) =>
+        {
+            resourceBuilder.AddRebuildCommand(rebuilderResource);
+            await @event.Services.GetRequiredService<ResourceNotificationService>()
+                .PublishUpdateAsync(resource, static snapshot => snapshot);
+        });
+
+        return resourceBuilder;
     }
 
     /// <summary>
