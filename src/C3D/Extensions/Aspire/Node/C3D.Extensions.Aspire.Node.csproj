@@ -9,7 +9,6 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.JavaScript" Version="17.0.0" />
-    <!--<PackageReference Include="Aspire.Hosting.NodeJs" Version="9.2.0" />-->
   </ItemGroup>
 
   <ItemGroup>

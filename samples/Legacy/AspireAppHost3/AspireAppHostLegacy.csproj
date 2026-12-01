@@ -14,10 +14,4 @@
     <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.0" />
   </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\LegacyWebApplication\LegacyWebApplication.csproj" IsAspireProjectResource="true" ReferenceOutputAssembly="false">
-      <SetTargetFramework>TargetFramework=net48</SetTargetFramework>
-    </ProjectReference>
-  </ItemGroup>
-
 </Project>

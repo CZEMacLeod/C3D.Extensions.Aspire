@@ -8,7 +8,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting" Version="17.0.0" />
     <ProjectReference Include="..\IISExpress\C3D.Extensions.Aspire.IISExpress.csproj" />
   </ItemGroup>
 

@@ -5,8 +5,6 @@
     <LangVersion>10.0</LangVersion>
     <AssemblyTitle>$(AssemblyTitle) System.Web OpenTelemetry HttpApplication</AssemblyTitle>
   </PropertyGroup>
-
-
   
   <ItemGroup Label="OpenTelemetry">
     <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="11.0.0" />
