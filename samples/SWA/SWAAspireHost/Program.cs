@@ -112,6 +112,13 @@ var core = builder.AddDotnetProject("core", "../SWACore")
     })
     .WithUrl("Framework", "Framework Session");
 
+// WithBuildEnvironment TargetFramework is necessary for running from the aspire cli
+// When running from visual studio, these can NOT be set.
+if (string.IsNullOrEmpty(builder.Configuration["DEBUG_SESSION_PORT"]))
+{
+    core.WithBuildEnvironment("TargetFramework", localFramework);
+}
+
 // New way to do SystemWebAdapters instead of WithSystemWebAdapters.
 var swa = builder
     .AddSystemWebAdapters("swa")

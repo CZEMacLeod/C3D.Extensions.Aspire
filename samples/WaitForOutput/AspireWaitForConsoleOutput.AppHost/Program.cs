@@ -50,12 +50,20 @@ internal partial class Program
 
         // webapp won't start until console has output the message "Ready Now..."
         // Note that 'console' does not have to exit, it just has to output the message
-        builder.AddDotnetProject("webapp", "../WebApplication")
+        var webapp = builder.AddDotnetProject("webapp", "../WebApplication")
             .WithArgs("-f", localFramework)
             .WhenNotUnderTest(r => r.WithReference(sqldb!, "sqldb")
                                     .WaitFor(sqldb!)
 )           .WaitForOutput(console, m => m == "Ready Now...")
             .WithEnvironment("MAGIC_NUMBER", magicNumber);
+
+        // WithBuildEnvironment TargetFramework is necessary for running from the aspire cli
+        // When running from visual studio, these can NOT be set.
+        if (string.IsNullOrEmpty(builder.Configuration["DEBUG_SESSION_PORT"]))
+        {
+            console.WithBuildEnvironment("TargetFramework", localFramework);
+            webapp.WithBuildEnvironment("TargetFramework", localFramework);
+        }
 
         builder.Build().Run();
     }
