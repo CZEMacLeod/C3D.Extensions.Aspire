@@ -4,6 +4,6 @@ var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOpt
     AllowUnsecuredTransport = true
 });
 
-builder.AddIISExpressProject<Projects.SimpleMVC>();
+builder.AddIISExpressProject("SimpleMVC", "../SimpleMVC");
 
 builder.Build().Run();

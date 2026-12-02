@@ -101,16 +101,13 @@ internal class IISEndPointConfigurator
 
         if (siteConfig is not null)
         {
-            if (project.TryGetLastAnnotation<IProjectMetadata>(out var metadata))
+            var sitePath = siteConfig.Application.VirtualDirectory.PhysicalPath;
+            var projectPath = project.WorkingDirectory;
+            if (!string.Equals(sitePath, projectPath, StringComparison.OrdinalIgnoreCase))
             {
-                var sitePath = siteConfig.Application.VirtualDirectory.PhysicalPath;
-                var projectPath = System.IO.Path.GetDirectoryName(metadata.ProjectPath);
-                if (!sitePath.Equals(projectPath))
-                {
-                    logger.LogWarning("Site {Site} physical path {SitePath} does not match project path {ProjectPath}", site.Site, sitePath, projectPath);
-                    siteConfig.Application.VirtualDirectory.PhysicalPath = projectPath;
-                    SaveConfig();
-                }
+                logger.LogWarning("Site {Site} physical path {SitePath} does not match project path {ProjectPath}", site.Site, sitePath, projectPath);
+                siteConfig.Application.VirtualDirectory.PhysicalPath = projectPath;
+                SaveConfig();
             }
             
             var matches = new Dictionary<EndpointAnnotation, Configuration.Binding>();

@@ -14,7 +14,7 @@ const string healthCheckEndpointName = "healthcheck-http";
 
 var localFramework = "net" + System.Environment.Version.ToString(2);
 
-var framework = builder.AddIISExpressProject<Projects.SWAFramework>("framework")
+var framework = builder.AddIISExpressProject("framework", "../SWAFramework")
     //.WithConfigLocation("test.config")  // use a custom config file - will be created if it doesn't exist
 
 
@@ -73,7 +73,7 @@ var framework = builder.AddIISExpressProject<Projects.SWAFramework>("framework")
                    )
     ;
 
-var core = builder.AddProject<Projects.SWACore>("core")
+var core = builder.AddDotnetProject("core", "../SWACore")
     .WithArgs("--framework", localFramework)
     //.WithSystemWebAdapters(framework)   // Use this __or__ the AddSystemWebAdapters method below
     .WithHttpHealthCheck("/alive")
@@ -111,6 +111,13 @@ var core = builder.AddProject<Projects.SWACore>("core")
         }
     })
     .WithUrl("Framework", "Framework Session");
+
+// WithBuildEnvironment TargetFramework is necessary for running from the aspire cli
+// When running from visual studio, these can NOT be set.
+if (string.IsNullOrEmpty(builder.Configuration["DEBUG_SESSION_PORT"]))
+{
+    core.WithBuildEnvironment("TargetFramework", localFramework);
+}
 
 // New way to do SystemWebAdapters instead of WithSystemWebAdapters.
 var swa = builder

@@ -1,12 +1,12 @@
 {
   "sdk": {
-    "version": "10.0.401",
+    "version": "11.0.100",
     "rollForward": "latestPatch",
     "allowPrerelease": false
   },
   "msbuild-sdks": {
     "MSBuild.SDK.SystemWeb": "4.0.107",
     "MSBuild.SDK.SystemWeb.RazorLibrary": "4.0.107",
-    "Microsoft.VisualStudio.JavaScript.Sdk": "1.0.3982316"
+    "Microsoft.VisualStudio.JavaScript.Sdk": "1.0.7204101"
   }
 }

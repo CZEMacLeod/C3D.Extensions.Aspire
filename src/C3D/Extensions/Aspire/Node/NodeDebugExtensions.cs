@@ -24,7 +24,7 @@ public static partial class NodeDebugExtensions
         var prj = new TProject();
         var prjPath = System.IO.Path.GetDirectoryName(prj.ProjectPath)!;
 
-        return builder.AddNodeApp(name, path, prjPath)
+        return builder.AddNodeApp(name, prjPath, path)
             .WithArgs(args);
     }
 
@@ -105,8 +105,7 @@ public static partial class NodeDebugExtensions
 
     public static IResourceBuilder<NodeAppResource> WithDebugger(this IResourceBuilder<NodeAppResource> builder)
     {
-        if (builder.ApplicationBuilder.Environment.IsDevelopment() &&
-            builder.ApplicationBuilder.ExecutionContext.IsRunMode)
+        if (builder.IsDebugMode())
         {
             //builder.ApplicationBuilder.Services.AddHostedService<NodeDebugHook>();
 

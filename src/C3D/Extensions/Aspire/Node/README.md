@@ -9,7 +9,7 @@ Utilizes `C3D.Extensions.Aspire.OutputWatcher` under the hood to watch for debug
 
 ## Example
 ```cs
-var webapp = builder.AddNodeApp<Projects.ExpressProject>("webapp")
+var webapp = builder.AddNodeApp("webapp", "../ExpressProject", "app.js")
     .WithHttpEndpoint(env: "PORT")
     .WithOtlpExporter()
     .WithWatch()
@@ -21,6 +21,12 @@ var webapp = builder.AddNodeApp<Projects.ExpressProject>("webapp")
 - `AddNodeApp<T>` Adds a referenced project as a Node app. Uses the project directory to launch node.
 - `WithWatch()` Injects the `--watch` option in the node arguments
 - `WithDebugger()` Sets up the logic to attach the debugger using the V8 Inspection protocol and watch for the debugger connection string.
+
+Aspire.Hosting.JavaScript's path-based `AddNodeApp` overload avoids an AppHost
+`ProjectReference`. It installs npm dependencies automatically when the app directory has a
+`package.json`; it does not run an MSBuild build of the JavaScript project.
+The custom `WithDebugger()` only enables `--inspect-wait` when the AppHost itself is running
+under a debugger, so ordinary `aspire start` runs do not wait indefinitely for a debugger.
 
 ## Known Issues
 - This doesn't work with npm at the moment, as the debugger options get confused between the npm runner and it's child processes.

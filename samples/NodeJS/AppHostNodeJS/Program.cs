@@ -2,7 +2,7 @@ using Microsoft.Extensions.Hosting;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-var webapp = builder.AddNodeApp<Projects.ExpressProject>("webapp")
+var webapp = builder.AddNodeApp("webapp", "../ExpressProject", "app.js")
     .WithHttpEndpoint(env: "PORT")
     .WithOtlpExporter()
     .WithWatch()
